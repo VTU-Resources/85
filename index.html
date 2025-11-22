@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0f0f10">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Chaithra's World | Pro Max</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Great+Vibes&family=Montserrat:wght@200;400;600;800&display=swap" rel="stylesheet">
+    <!-- Updated to jsdelivr for better stability -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* --- CORE VARIABLES & RESET --- */
+        :root {
+            --primary: #be123c; /* Rose 700 */
+            --primary-glow: #f43f5e;
+            --accent: #fbbf24; /* Gold */
+            --bg-dark: #09090b;
+            --glass: rgba(20, 20, 20, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none; /* App-like feel */
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            height: 100dvh; /* Dynamic height for mobile browsers */
+            width: 100vw;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* --- TYPOGRAPHY --- */
+        .font-royal { font-family: 'Cinzel', serif; }
+        .font-script { font-family: 'Great Vibes', cursive; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse-heart { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-8px); } 100% { transform: translateY(0px); } }
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+        .animate-in { animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .pulse { animation: pulse-heart 2s infinite; }
+        .floating { animation: float 4s ease-in-out infinite; }
+        
+        /* --- COMPONENTS --- */
+        
+        /* Glassmorphism */
+        .glass-panel {
+            background: linear-gradient(165deg, rgba(30,30,35,0.7) 0%, rgba(10,10,10,0.9) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .glass-nav {
+            background: rgba(10, 10, 12, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: var(--safe-bottom);
+        }
+
+        /* Custom Scrollbar */
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Utilities */
+        .text-gradient {
+            background: linear-gradient(to right, #f43f5e, #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gold-border { border: 1px solid rgba(251, 191, 36, 0.3); }
+
+        /* Game Canvas Fixes */
+        canvas { 
+            touch-action: none; 
+            image-rendering: pixelated;
+        }
+
+        /* --- LAYOUT SECTIONS --- */
+        #screen-lock, #screen-app {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            transition: transform 0.5s cubic-bezier(0.7, 0, 0.3, 1);
+        }
+
+        #screen-app { transform: translateY(100%); z-index: 10; }
+        #screen-app.unlocked { transform: translateY(0); }
+
+        .page-section {
+            display: none;
+            height: 100%;
+            overflow-y: auto;
+            padding-bottom: calc(80px + var(--safe-bottom)); /* Space for nav */
+            padding-top: 20px;
+        }
+        .page-section.active { display: block; }
+
+        /* --- SECRET EASTER EGG STYLES --- */
+        .secret-mode {
+            background: #2e020f !important; /* Deep dark red bg */
+        }
+        .secret-text {
+            font-family: 'Courier New', monospace;
+            color: #00ff00;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- === SCREEN 1: LOCK SCREEN (SECURITY) === -->
+    <div id="screen-lock" class="flex flex-col items-center justify-center bg-[url('https://images.unsplash.com/photo-1518621736915-f3b1c41bfd00?q=80&w=1000&auto=format&fit=crop')] bg-cover bg-center relative">
+        <!-- Dark Overlay -->
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+        
+        <div class="relative z-10 text-center w-full px-6">
+            <div class="w-24 h-24 rounded-full border-2 border-rose-500 p-1 mx-auto mb-6 shadow-[0_0_30px_rgba(244,63,94,0.4)]">
+                <div class="w-full h-full rounded-full bg-gray-800 flex items-center justify-center overflow-hidden">
+                    <i class="fas fa-user text-3xl text-rose-300"></i>
+                    <!-- Replace with her photo: <img src="path" class="w-full h-full object-cover" /> -->
+                </div>
+            </div>
+            
+            <h1 class="font-royal text-3xl text-white mb-1">Chaithra</h1>
+            <p class="text-rose-300 text-sm tracking-widest mb-10 uppercase">Love OS v2.0 Locked</p>
+
+            <!-- PIN PAD -->
+            <div class="grid grid-cols-3 gap-4 max-w-[280px] mx-auto mb-8">
+                <button class="pin-btn w-16 h-16 rounded-full glass-panel flex items-center justify-center text-xl font-bold active:bg-rose-600 transition-colors" onclick="enterPin(1)">1</button>
+                <button class="pin-btn w-16 h-16 rounded-full glass-panel flex items-center justify-center text-xl font-bold active:bg-rose-600 transition-colors" onclick="enterPin(2)">2</button>
+                <button class="pin-btn w-16 h-16 rounded-full glass-panel flex items-center justify-center text-xl font-bold active:bg-rose-600 transition-colors" onclick="enterPin(3)">3</button>
+                <button class="pin-btn w-16 h-16 rounded-full glass-panel flex items-center justify-center text-xl font-bold active:bg-rose-600 transition-colors" onclick="enterPin(4)">4</button>
+                <button class="pin-btn w-16 h-16 rounded-full glass-panel flex items-center justify-center text-xl font-bold active:bg-rose-600 transition-colors" onclick="enterPin(5)">5</button>
+                <button class="pin-btn w-16 h-16 rounded-full glass-panel flex items-center justify-center text-xl font-bold active:bg-rose-600 transition-colors" onclick="enterPin(6)">6</button>
+                <div class="col-span-3 flex justify-center gap-2 mt-2" id="pin-dots">
+                    <div class="w-3 h-3 rounded-full bg-white/20 transition-all" id="dot-1"></div>
+                    <div class="w-3 h-3 rounded-full bg-white/20 transition-all" id="dot-2"></div>
+                    <div class="w-3 h-3 rounded-full bg-white/20 transition-all" id="dot-3"></div>
+                    <div class="w-3 h-3 rounded-full bg-white/20 transition-all" id="dot-4"></div>
+                </div>
+            </div>
+            <p class="text-xs text-gray-400">Hint: It's your birth year (or 1234)</p>
+        </div>
+    </div>
+
+    <!-- === SCREEN 2: MAIN APP === -->
+    <div id="screen-app" class="bg-gray-900 flex flex-col">
+        
+        <!-- TOP HEADER (Fixed) -->
+        <div class="px-6 pt-12 pb-4 flex justify-between items-center z-20 glass-panel sticky top-0 border-b-0 rounded-b-2xl">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                    <p class="text-[10px] text-gray-400 font-bold tracking-widest uppercase">Connected to Heart</p>
+                </div>
+                <h2 class="font-royal text-xl text-white">My Queen <span class="text-rose-500">.</span></h2>
+            </div>
+            <!-- HIDDEN FEATURE TRIGGER: Tap this heart 5 times -->
+            <div id="secret-trigger" class="w-10 h-10 rounded-full bg-gradient-to-br from-rose-600 to-rose-800 flex items-center justify-center shadow-lg cursor-pointer active:scale-90 transition-transform">
+                <i class="fas fa-heart text-white"></i>
+            </div>
+        </div>
+
+        <!-- CONTENT AREA -->
+        <div class="flex-1 relative overflow-hidden bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+            
+            <!-- 1. DASHBOARD TAB -->
+            <div id="tab-home" class="page-section active px-5 space-y-6">
+                
+                <!-- Welcome Widget -->
+                <div class="glass-panel p-6 rounded-3xl relative overflow-hidden animate-in" style="animation-delay: 0.1s;">
+                    <div class="absolute -right-10 -top-10 w-40 h-40 bg-rose-600 rounded-full blur-[60px] opacity-30"></div>
+                    <p class="font-script text-3xl text-rose-400 mb-2">Good Morning, Love</p>
+                    <p id="greeting-sub" class="text-gray-300 text-sm leading-relaxed">
+                        I hope you woke up with a smile. Check out what I've prepared for you today.
+                    </p>
+                </div>
+
+                <!-- Quick Actions Grid -->
+                <div class="grid grid-cols-2 gap-4 animate-in" style="animation-delay: 0.2s;">
+                    <div onclick="openModal('mood')" class="glass-panel p-4 rounded-2xl text-center active:scale-95 transition-transform">
+                        <div class="w-10 h-10 mx-auto bg-rose-500/20 rounded-full flex items-center justify-center mb-2 text-rose-400">
+                            <i class="fas fa-smile"></i>
+                        </div>
+                        <h3 class="font-bold text-sm">Mood Check</h3>
+                    </div>
+                    <div onclick="openModal('weather')" class="glass-panel p-4 rounded-2xl text-center active:scale-95 transition-transform">
+                        <div class="w-10 h-10 mx-auto bg-yellow-500/20 rounded-full flex items-center justify-center mb-2 text-yellow-400">
+                            <i class="fas fa-sun"></i>
+                        </div>
+                        <h3 class="font-bold text-sm">Our Weather</h3>
+                    </div>
+                </div>
+
+                <!-- Daily Promise -->
+                <div class="glass-panel p-1 rounded-3xl gold-border animate-in" style="animation-delay: 0.3s;">
+                    <div class="bg-gray-900/80 p-6 rounded-[20px] text-center">
+                        <i class="fas fa-quote-left text-gray-600 mb-4 text-xl"></i>
+                        <p id="daily-quote" class="font-royal text-lg italic text-white mb-4">
+                            "You are the finest, loveliest, tenderest, and most beautiful person I have ever known."
+                        </p>
+                        <button onclick="refreshQuote()" class="text-xs font-bold text-rose-400 uppercase tracking-widest py-2 px-4 border border-rose-500/30 rounded-full hover:bg-rose-500/10 transition-colors">
+                            New Promise
+                        </button>
+                    </div>
+                </div>
+
+                <!-- "Miss You" Button -->
+                <button onclick="sendMissYou()" class="w-full py-4 bg-gradient-to-r from-rose-700 to-rose-500 rounded-2xl font-bold text-white shadow-lg shadow-rose-900/40 active:scale-95 transition-transform flex items-center justify-center gap-3 animate-in" style="animation-delay: 0.4s;">
+                    <i class="fas fa-paper-plane"></i> Send "I Miss You" Signal
+                </button>
+
+            </div>
+
+            <!-- 2. ARCADE TAB (Games) -->
+            <div id="tab-arcade" class="page-section px-5">
+                <h2 class="font-royal text-2xl mb-6 text-center">Love Arcade</h2>
+                
+                <!-- Game Selector -->
+                <div class="flex gap-4 mb-6 overflow-x-auto hide-scroll pb-2">
+                    <button onclick="loadGame('catcher')" id="btn-game-catcher" class="flex-shrink-0 w-32 p-4 rounded-2xl bg-rose-600 text-white font-bold shadow-lg">
+                        <i class="fas fa-hand-holding-heart mb-2 block text-2xl"></i> Catcher
+                    </button>
+                    <button onclick="loadGame('match')" id="btn-game-match" class="flex-shrink-0 w-32 p-4 rounded-2xl bg-gray-800 text-gray-400 font-bold border border-gray-700">
+                        <i class="fas fa-puzzle-piece mb-2 block text-2xl"></i> Memory
+                    </button>
+                </div>
+
+                <!-- Game Container: Catcher -->
+                <div id="game-container-catcher" class="glass-panel p-2 rounded-2xl relative">
+                    <div class="absolute top-4 left-4 z-10 bg-black/50 px-3 py-1 rounded-full text-xs font-bold border border-white/10">
+                        Score: <span id="catcher-score" class="text-rose-400">0</span>
+                    </div>
+                    <canvas id="catcher-canvas" class="w-full h-[400px] bg-gray-900 rounded-xl cursor-pointer"></canvas>
+                    <div id="catcher-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black/80 rounded-xl z-20">
+                        <h3 class="text-2xl font-royal text-white mb-2">Heart Catcher</h3>
+                        <p class="text-gray-400 text-xs mb-6 text-center px-10">Catch falling hearts. Avoid broken ones.<br>Tap Left/Right to move.</p>
+                        <button onclick="startCatcher()" class="px-8 py-3 bg-rose-600 rounded-full font-bold text-white pulse">PLAY NOW</button>
+                    </div>
+                </div>
+
+                <!-- Game Container: Memory Match -->
+                <div id="game-container-match" class="hidden glass-panel p-4 rounded-2xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold">Find Pairs</h3>
+                        <button onclick="initMemoryGame()" class="text-xs text-rose-400">Reset</button>
+                    </div>
+                    <div id="memory-grid" class="grid grid-cols-4 gap-2 h-[350px]">
+                        <!-- Grid items generated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. VAULT TAB (Secrets & Chat) -->
+            <div id="tab-vault" class="page-section px-5 space-y-6">
+                
+                <!-- Chat Simulator -->
+                <div class="glass-panel rounded-3xl overflow-hidden h-[400px] flex flex-col">
+                    <div class="bg-gray-800/50 p-4 border-b border-gray-700 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-400 to-blue-600 flex items-center justify-center font-bold text-xs">H</div>
+                        <div>
+                            <h4 class="font-bold text-sm">Hubby (AI)</h4>
+                            <p class="text-[10px] text-green-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Online</p>
+                        </div>
+                    </div>
+                    <div id="chat-box" class="flex-1 p-4 overflow-y-auto space-y-3 bg-black/20">
+                        <!-- Messages go here -->
+                        <div class="flex justify-start"><div class="bg-gray-700 rounded-2xl rounded-tl-none py-2 px-3 text-xs max-w-[80%]">Hey beautiful! ❤️</div></div>
+                    </div>
+                    <div class="p-3 bg-gray-800/30 border-t border-gray-700 flex gap-2">
+                        <input type="text" id="chat-input" placeholder="Say something..." class="flex-1 bg-gray-900 rounded-full px-4 text-xs focus:outline-none focus:ring-1 focus:ring-rose-500 text-white">
+                        <button onclick="sendMessage()" class="w-8 h-8 rounded-full bg-rose-600 flex items-center justify-center text-white"><i class="fas fa-paper-plane text-xs"></i></button>
+                    </div>
+                </div>
+
+                <!-- The Vault (Locked Content) -->
+                <div class="glass-panel p-6 rounded-3xl text-center relative overflow-hidden" onclick="unlockVault()">
+                    <div class="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-10 transition-opacity" id="vault-lock-screen">
+                        <i class="fas fa-lock text-3xl text-gray-400 mb-2"></i>
+                        <p class="text-xs text-gray-300">Tap to view Secrets</p>
+                    </div>
+                    <h3 class="font-royal text-xl text-rose-500 mb-4">Our Future Bucket List</h3>
+                    <ul class="text-left space-y-3 text-sm text-gray-300">
+                        <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i> Get Married (Done!)</li>
+                        <li class="flex items-center gap-2"><i class="far fa-circle text-rose-500"></i> Buy a House</li>
+                        <li class="flex items-center gap-2"><i class="far fa-circle text-rose-500"></i> Visit Switzerland</li>
+                        <li class="flex items-center gap-2"><i class="far fa-circle text-rose-500"></i> Grow old together</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 4. SETTINGS/PROFILE TAB -->
+            <div id="tab-profile" class="page-section px-5">
+                 <div class="text-center mb-8">
+                     <div class="w-24 h-24 rounded-full mx-auto bg-gray-800 border-2 border-rose-500 p-1 mb-3">
+                         <div class="w-full h-full rounded-full bg-gray-700 flex items-center justify-center">
+                            <i class="fas fa-user text-3xl text-gray-500"></i>
+                         </div>
+                     </div>
+                     <h2 class="text-xl font-bold">Chaithra</h2>
+                     <p class="text-xs text-gray-500">Premium Wife Subscription: Active</p>
+                 </div>
+
+                 <div class="space-y-3">
+                     <div class="glass-panel p-4 rounded-xl flex justify-between items-center">
+                         <span class="text-sm font-bold">App Theme</span>
+                         <div class="flex gap-2">
+                             <div class="w-6 h-6 rounded-full bg-rose-600 border border-white cursor-pointer"></div>
+                             <div class="w-6 h-6 rounded-full bg-purple-600 border border-transparent opacity-50 cursor-pointer"></div>
+                             <div class="w-6 h-6 rounded-full bg-yellow-600 border border-transparent opacity-50 cursor-pointer"></div>
+                         </div>
+                     </div>
+                     
+                     <!-- Music Player Mock -->
+                     <div class="glass-panel p-4 rounded-xl">
+                         <div class="flex items-center gap-4 mb-3">
+                             <div class="w-12 h-12 rounded-lg bg-gray-700 flex items-center justify-center"><i class="fas fa-music text-gray-400"></i></div>
+                             <div>
+                                 <h4 class="font-bold text-sm text-white">Our Song</h4>
+                                 <p class="text-xs text-gray-400">Playing now...</p>
+                             </div>
+                         </div>
+                         <div class="h-1 bg-gray-700 rounded-full overflow-hidden mb-3">
+                             <div class="h-full w-1/3 bg-rose-500"></div>
+                         </div>
+                         <div class="flex justify-center gap-6 text-xl text-white">
+                             <i class="fas fa-step-backward cursor-pointer hover:text-rose-500"></i>
+                             <i class="fas fa-play-circle text-3xl text-rose-500 cursor-pointer hover:scale-110 transition-transform" onclick="toggleMusic(this)"></i>
+                             <i class="fas fa-step-forward cursor-pointer hover:text-rose-500"></i>
+                         </div>
+                     </div>
+
+                     <div class="glass-panel p-4 rounded-xl flex justify-between items-center" onclick="location.reload()">
+                        <span class="text-sm font-bold text-red-400">Lock App</span>
+                        <i class="fas fa-lock text-gray-400"></i>
+                    </div>
+                 </div>
+            </div>
+
+        </div>
+
+        <!-- NAVIGATION (Glass Dock) -->
+        <div class="glass-nav fixed bottom-0 w-full px-6">
+            <div class="flex justify-between items-center h-[70px]">
+                <button onclick="navTo('home')" class="nav-btn active flex flex-col items-center gap-1 w-12 text-rose-500" data-tab="home">
+                    <i class="fas fa-home text-xl"></i>
+                    <span class="text-[9px] font-bold">Home</span>
+                </button>
+                <button onclick="navTo('arcade')" class="nav-btn flex flex-col items-center gap-1 w-12 text-gray-500 hover:text-white transition-colors" data-tab="arcade">
+                    <i class="fas fa-gamepad text-xl"></i>
+                    <span class="text-[9px] font-bold">Play</span>
+                </button>
+                
+                <!-- Center Action Button -->
+                <button onclick="openSurprise()" class="relative -top-6 w-16 h-16 bg-gradient-to-b from-rose-500 to-rose-700 rounded-full flex items-center justify-center shadow-[0_8px_20px_rgba(225,29,72,0.5)] border-4 border-gray-900 active:scale-90 transition-transform">
+                    <i class="fas fa-gift text-2xl text-white animate-pulse"></i>
+                </button>
+
+                <button onclick="navTo('vault')" class="nav-btn flex flex-col items-center gap-1 w-12 text-gray-500 hover:text-white transition-colors" data-tab="vault">
+                    <i class="fas fa-key text-xl"></i>
+                    <span class="text-[9px] font-bold">Vault</span>
+                </button>
+                <button onclick="navTo('profile')" class="nav-btn flex flex-col items-center gap-1 w-12 text-gray-500 hover:text-white transition-colors" data-tab="profile">
+                    <i class="fas fa-cog text-xl"></i>
+                    <span class="text-[9px] font-bold">App</span>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- === MODALS & OVERLAYS === -->
+    
+    <!-- Generic Modal -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <div class="bg-[#1a1a1a] border border-gray-700 w-[85%] max-w-sm rounded-3xl p-6 transform scale-95 transition-transform duration-300" id="modal-box">
+            <h3 id="modal-title" class="text-xl font-royal text-white mb-2">Title</h3>
+            <div id="modal-content" class="text-gray-400 text-sm mb-6">Content</div>
+            <button onclick="closeModal()" class="w-full py-3 bg-gray-800 hover:bg-gray-700 rounded-xl font-bold text-white transition-colors">Close</button>
+        </div>
+    </div>
+
+    <!-- Secret Overlay -->
+    <div id="secret-overlay" class="fixed inset-0 z-[100] bg-black hidden flex-col items-center justify-center text-green-500 font-mono p-8 text-center">
+        <i class="fas fa-user-secret text-5xl mb-4 animate-bounce"></i>
+        <h2 class="text-2xl mb-4">HIDDEN MODE UNLOCKED</h2>
+        <p class="mb-8">You found the secret easter egg! I love you 3000.</p>
+        <div class="border border-green-500 p-4 rounded w-full mb-4">
+            <p>Secret Coupon Code: <span class="font-bold text-white">FOREVER_YOURS</span></p>
+        </div>
+        <button onclick="document.getElementById('secret-overlay').classList.add('hidden')" class="text-white underline">Exit Matrix</button>
+    </div>
+
+    <script>
+        /* --- SYSTEM LOGIC --- */
+        
+        // LOCK SCREEN LOGIC
+        let pin = [];
+        function enterPin(num) {
+            if(pin.length < 4) {
+                pin.push(num);
+                updatePinDots();
+                
+                if(pin.length === 4) {
+                    // Allow 1234 or any 4 digit for demo happiness
+                    setTimeout(() => {
+                        document.getElementById('screen-lock').style.transform = 'translateY(-100%)';
+                        document.getElementById('screen-app').classList.add('unlocked');
+                        triggerConfetti();
+                    }, 300);
+                }
+            }
+        }
+
+        function updatePinDots() {
+            pin.forEach((_, i) => {
+                document.getElementById(`dot-${i+1}`).classList.add('bg-rose-500', 'scale-125');
+                document.getElementById(`dot-${i+1}`).classList.remove('bg-white/20');
+            });
+        }
+
+        // NAVIGATION LOGIC
+        function navTo(tabId) {
+            // Hide all pages
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            // Show target
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            // Update Bottom Bar
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-rose-500', 'active');
+                btn.classList.add('text-gray-500');
+            });
+            const activeBtn = document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
+            if(activeBtn) {
+                activeBtn.classList.remove('text-gray-500');
+                activeBtn.classList.add('text-rose-500', 'active');
+            }
+        }
+
+        // EASTER EGG LOGIC
+        let heartTaps = 0;
+        document.getElementById('secret-trigger').addEventListener('click', () => {
+            heartTaps++;
+            if(heartTaps === 5) {
+                document.getElementById('secret-overlay').classList.remove('hidden');
+                document.getElementById('secret-overlay').style.display = 'flex';
+                triggerConfetti();
+                heartTaps = 0;
+            }
+        });
+
+        // MODAL LOGIC
+        function openModal(type) {
+            const modal = document.getElementById('modal-overlay');
+            const title = document.getElementById('modal-title');
+            const content = document.getElementById('modal-content');
+            
+            if(type === 'mood') {
+                title.innerText = "How are you feeling?";
+                content.innerHTML = `
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="closeModalWithToast('I knew it! Love you!')" class="p-3 bg-gray-800 rounded-lg border border-gray-600 hover:border-rose-500">😊 Happy</button>
+                        <button onclick="closeModalWithToast('I am coming to hug you!')" class="p-3 bg-gray-800 rounded-lg border border-gray-600 hover:border-rose-500">🥺 Sad</button>
+                        <button onclick="closeModalWithToast('Get some rest, my queen.')" class="p-3 bg-gray-800 rounded-lg border border-gray-600 hover:border-rose-500">😴 Tired</button>
+                        <button onclick="closeModalWithToast('Hehe, I love you too!')" class="p-3 bg-gray-800 rounded-lg border border-gray-600 hover:border-rose-500">🥰 Loved</button>
+                    </div>
+                `;
+            } else if (type === 'weather') {
+                title.innerText = "Love Forecast";
+                content.innerHTML = `
+                    <div class="text-center">
+                        <i class="fas fa-cloud-sun-rain text-5xl text-gray-300 mb-3"></i>
+                        <p class="text-lg font-bold text-white">100% Chance of Love</p>
+                        <p class="text-xs">With scattered showers of kisses in the evening.</p>
+                    </div>
+                `;
+            }
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                document.getElementById('modal-box').classList.remove('scale-95');
+                document.getElementById('modal-box').classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal-overlay');
+            modal.classList.add('opacity-0');
+            document.getElementById('modal-box').classList.add('scale-95');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        function closeModalWithToast(msg) {
+            closeModal();
+            setTimeout(() => alert(msg), 300); // Simple toast replacement
+        }
+
+        // CONTENT FEATURES
+        const quotes = [
+            "You are my sun, my moon, and all my stars.",
+            "I swear I couldn't love you more than I do right now, and yet I know I will tomorrow.",
+            "If I had a flower for every time I thought of you... I could walk through my garden forever.",
+            "To the world you may be one person, but to me you are the world."
+        ];
+
+        function refreshQuote() {
+            const el = document.getElementById('daily-quote');
+            el.style.opacity = 0;
+            setTimeout(() => {
+                el.innerText = `"${quotes[Math.floor(Math.random() * quotes.length)]}"`;
+                el.style.opacity = 1;
+            }, 300);
+        }
+
+        function sendMissYou() {
+            const btn = document.querySelector('button[onclick="sendMissYou()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fas fa-check"></i> Sent!`;
+            btn.classList.add('bg-green-600');
+            triggerConfetti();
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.remove('bg-green-600');
+            }, 3000);
+        }
+
+        function openSurprise() {
+            alert("🎁 Surprise! Check underneath your pillow tonight!");
+        }
+
+        function unlockVault() {
+            document.getElementById('vault-lock-screen').classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        function toggleMusic(icon) {
+            if(icon.classList.contains('fa-play-circle')) {
+                icon.classList.remove('fa-play-circle');
+                icon.classList.add('fa-pause-circle');
+            } else {
+                icon.classList.add('fa-play-circle');
+                icon.classList.remove('fa-pause-circle');
+            }
+        }
+
+        // --- CHAT SIMULATOR ---
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if(!text) return;
+            
+            const box = document.getElementById('chat-box');
+            
+            // User Message
+            box.innerHTML += `<div class="flex justify-end animate-in"><div class="bg-rose-600 rounded-2xl rounded-tr-none py-2 px-3 text-xs max-w-[80%] text-white">${text}</div></div>`;
+            input.value = '';
+            box.scrollTop = box.scrollHeight;
+
+            // Bot Reply
+            setTimeout(() => {
+                const replies = ["Aww, that's sweet!", "I love you more!", "Can't wait to see you.", "You are the best wife ever."];
+                const reply = replies[Math.floor(Math.random() * replies.length)];
+                box.innerHTML += `<div class="flex justify-start animate-in"><div class="bg-gray-700 rounded-2xl rounded-tl-none py-2 px-3 text-xs max-w-[80%]">${reply}</div></div>`;
+                box.scrollTop = box.scrollHeight;
+            }, 1000);
+        }
+
+        // --- GAMES ENGINE ---
+        
+        // GAME SWITCHER
+        function loadGame(game) {
+            document.getElementById('game-container-catcher').classList.add('hidden');
+            document.getElementById('game-container-match').classList.add('hidden');
+            
+            document.getElementById('btn-game-catcher').classList.remove('bg-rose-600', 'text-white');
+            document.getElementById('btn-game-catcher').classList.add('bg-gray-800', 'text-gray-400');
+            
+            document.getElementById('btn-game-match').classList.remove('bg-rose-600', 'text-white');
+            document.getElementById('btn-game-match').classList.add('bg-gray-800', 'text-gray-400');
+
+            if(game === 'catcher') {
+                document.getElementById('game-container-catcher').classList.remove('hidden');
+                document.getElementById('btn-game-catcher').classList.add('bg-rose-600', 'text-white');
+            } else {
+                document.getElementById('game-container-match').classList.remove('hidden');
+                document.getElementById('btn-game-match').classList.add('bg-rose-600', 'text-white');
+                initMemoryGame();
+            }
+        }
+
+        // GAME 1: HEART CATCHER (Robust Implementation)
+        const canvas = document.getElementById('catcher-canvas');
+        const ctx = canvas.getContext('2d');
+        let gameRunning = false;
+        let score = 0;
+        let playerX = 50;
+        let items = [];
+        let animationFrame;
+
+        // Resize Observer for Canvas to fix "Not Working" on mobile
+        const resizeCanvas = () => {
+            const parent = canvas.parentElement;
+            canvas.width = parent.clientWidth;
+            canvas.height = 400;
+            playerX = canvas.width / 2 - 25;
+        };
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function startCatcher() {
+            document.getElementById('catcher-overlay').classList.add('hidden');
+            gameRunning = true;
+            score = 0;
+            items = [];
+            document.getElementById('catcher-score').innerText = score;
+            loopCatcher();
+        }
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Prevent scrolling
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            if(x < canvas.width / 2) playerX -= 30;
+            else playerX += 30;
+            clampPlayer();
+        });
+
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            if(x < canvas.width / 2) playerX -= 40;
+            else playerX += 40;
+            clampPlayer();
+        });
+
+        function clampPlayer() {
+            if(playerX < 0) playerX = 0;
+            if(playerX > canvas.width - 50) playerX = canvas.width - 50;
+        }
+
+        function loopCatcher() {
+            if(!gameRunning) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Player
+            ctx.fillStyle = '#e11d48';
+            ctx.fillRect(playerX, canvas.height - 50, 50, 50);
+            ctx.font = "30px Arial";
+            ctx.fillText("🛒", playerX + 5, canvas.height - 15);
+
+            // Spawn Items
+            if(Math.random() < 0.02) {
+                items.push({x: Math.random() * (canvas.width - 20), y: -20, type: 'heart', speed: 3});
+            }
+
+            // Logic
+            for(let i=0; i<items.length; i++) {
+                let item = items[i];
+                item.y += item.speed;
+                
+                ctx.font = "24px Arial";
+                ctx.fillText("❤️", item.x, item.y);
+
+                // Collision
+                if(item.y > canvas.height - 60 && item.y < canvas.height && item.x > playerX && item.x < playerX + 50) {
+                    score += 10;
+                    document.getElementById('catcher-score').innerText = score;
+                    items.splice(i, 1);
+                    i--;
+                }
+                // Miss
+                else if(item.y > canvas.height) {
+                    items.splice(i, 1);
+                    i--;
+                }
+            }
+
+            animationFrame = requestAnimationFrame(loopCatcher);
+        }
+
+        // GAME 2: MEMORY MATCH
+        const memoryIcons = ['🌹', '💍', '💋', '🍫', '👠', '🧸', '💝', '🎀']; 
+        let memoryCards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+
+        function initMemoryGame() {
+            const grid = document.getElementById('memory-grid');
+            grid.innerHTML = '';
+            matchedPairs = 0;
+            flippedCards = [];
+            
+            // Create pairs and shuffle
+            let deck = [...memoryIcons, ...memoryIcons];
+            deck.sort(() => 0.5 - Math.random());
+
+            deck.forEach((icon, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-gray-800 rounded-xl flex items-center justify-center text-3xl cursor-pointer h-20 border border-gray-700 transition-transform active:scale-95';
+                card.dataset.icon = icon;
+                card.dataset.index = index;
+                card.innerHTML = '<i class="fas fa-question text-gray-600 text-xl"></i>';
+                card.onclick = () => flipCard(card);
+                grid.appendChild(card);
+            });
+        }
+
+        function flipCard(card) {
+            if(flippedCards.length < 2 && !card.classList.contains('flipped')) {
+                card.classList.add('flipped', 'bg-rose-900', 'border-rose-500');
+                card.innerHTML = card.dataset.icon;
+                flippedCards.push(card);
+
+                if(flippedCards.length === 2) {
+                    checkMatch();
+                }
+            }
+        }
+
+        function checkMatch() {
+            const [c1, c2] = flippedCards;
+            if(c1.dataset.icon === c2.dataset.icon) {
+                matchedPairs++;
+                flippedCards = [];
+                if(matchedPairs === 8) {
+                    setTimeout(() => {
+                        triggerConfetti();
+                        alert("You won! You found all the love!");
+                    }, 500);
+                }
+            } else {
+                setTimeout(() => {
+                    c1.classList.remove('flipped', 'bg-rose-900', 'border-rose-500');
+                    c1.innerHTML = '<i class="fas fa-question text-gray-600 text-xl"></i>';
+                    c2.classList.remove('flipped', 'bg-rose-900', 'border-rose-500');
+                    c2.innerHTML = '<i class="fas fa-question text-gray-600 text-xl"></i>';
+                    flippedCards = [];
+                }, 1000);
+            }
+        }
+
+        // HELPER: Confetti
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#f43f5e', '#fbbf24', '#ffffff']
+                });
+            } else {
+                console.log('Confetti library not loaded yet or blocked.');
+            }
+        }
+
+    </script>
+</body>
+</html>
